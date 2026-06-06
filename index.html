@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Video Clip Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f0e; --surface: #161a18; --surface2: #1e2421;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+    --gold: #c9a84c; --gold-dim: rgba(201,168,76,0.15); --gold-glow: rgba(201,168,76,0.08);
+    --text: #edeae3; --text-muted: #8a8780; --text-dim: #5a5955;
+    --green: #5cba8a; --green-dim: rgba(92,186,138,0.15);
+    --red-dim: rgba(220,80,80,0.15); --red: #e06060;
+    --radius: 10px; --radius-lg: 16px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Lato', sans-serif; font-weight: 300; line-height: 1.6; min-height: 100vh; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+  .page { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  header { text-align: center; margin-bottom: 3rem; }
+  .crown { font-size: 32px; margin-bottom: 0.5rem; animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  header h1 { font-family: 'Playfair Display', serif; font-size: clamp(28px,6vw,42px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+  header h1 span { color: var(--gold); }
+  header p { font-size: 14px; color: var(--text-muted); margin-top: 0.75rem; font-weight: 300; letter-spacing: 0.02em; }
+  .divider-ornament { display: flex; align-items: center; gap: 12px; margin: 1.25rem auto 0; max-width: 240px; }
+  .divider-ornament::before, .divider-ornament::after { content: ''; flex: 1; height: 0.5px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.4; }
+  .divider-ornament span { color: var(--gold); font-size: 12px; opacity: 0.6; letter-spacing: 0.2em; }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.25rem; }
+  .card-title { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .card-title::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+  input[type="text"], input[type="url"], textarea { width: 100%; background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 11px 14px; font-family: 'Lato', sans-serif; font-size: 14px; font-weight: 300; color: var(--text); transition: border-color 0.2s; outline: none; }
+  input[type="text"]:focus, input[type="url"]:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-glow); }
+  input::placeholder, textarea::placeholder { color: var(--text-dim); }
+  textarea { resize: vertical; line-height: 1.6; font-family: 'DM Mono', monospace; font-size: 13px; }
+  .mode-toggle { display: flex; background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 4px; gap: 4px; margin-bottom: 1.25rem; }
+  .mode-btn { flex: 1; padding: 8px 12px; font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 400; color: var(--text-muted); background: none; border: none; border-radius: 7px; cursor: pointer; transition: all 0.18s; letter-spacing: 0.02em; }
+  .mode-btn.active { background: var(--surface); color: var(--text); border: 0.5px solid var(--border2); font-weight: 700; }
+  .col-labels { display: grid; grid-template-columns: 110px 110px 1fr 36px; gap: 8px; padding: 0 2px; margin-bottom: 6px; }
+  .col-labels span { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); font-weight: 700; }
+  .clips-list { display: flex; flex-direction: column; gap: 8px; }
+  .clip-row { display: grid; grid-template-columns: 110px 110px 1fr 36px; gap: 8px; align-items: center; background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; transition: border-color 0.2s; }
+  .clip-row:hover { border-color: var(--border2); }
+  .clip-row input { background: transparent; border: none; border-radius: 6px; padding: 6px 8px; font-size: 14px; box-shadow: none; }
+  .clip-row input:focus { background: var(--surface); border: 0.5px solid var(--border2); box-shadow: none; }
+  .time-input { font-family: 'DM Mono', monospace !important; text-align: center; letter-spacing: 0.05em; }
+  .btn-remove { width: 32px; height: 32px; background: none; border: 0.5px solid transparent; border-radius: 8px; color: var(--text-dim); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s, border-color 0.15s; flex-shrink: 0; }
+  .btn-remove:hover { color: var(--red); background: var(--red-dim); border-color: var(--red); }
+  .paste-help { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; line-height: 1.6; }
+  .paste-formats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .fmt-pill { font-family: 'DM Mono', monospace; font-size: 11px; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 20px; padding: 3px 10px; color: var(--text-muted); }
+  .parse-preview { margin-top: 12px; }
+  .parse-preview-title { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; font-weight: 700; }
+  .preview-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--green-dim); border: 0.5px solid rgba(92,186,138,0.25); border-radius: 20px; padding: 4px 10px; font-size: 12px; font-family: 'DM Mono', monospace; color: var(--green); margin: 3px 4px 3px 0; }
+  .preview-chip .chip-name { color: var(--text-muted); font-family: 'Lato', sans-serif; font-size: 12px; }
+  .preview-error { font-size: 12px; color: var(--red); margin-top: 6px; }
+  .actions { display: flex; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
+  .btn-ghost { background: none; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 9px 16px; font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 400; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; transition: color 0.15s, border-color 0.15s, background 0.15s; letter-spacing: 0.02em; }
+  .btn-ghost:hover { color: var(--text); background: var(--surface2); }
+  .btn-primary { background: var(--gold); border: none; border-radius: var(--radius); padding: 9px 22px; font-family: 'Lato', sans-serif; font-size: 13px; font-weight: 700; color: #0d0f0e; cursor: pointer; display: flex; align-items: center; gap: 7px; margin-left: auto; letter-spacing: 0.06em; text-transform: uppercase; transition: opacity 0.15s, transform 0.1s; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.97); }
+  #output-section { display: none; }
+  .install-banner { background: var(--gold-dim); border: 0.5px solid rgba(201,168,76,0.25); border-radius: var(--radius); padding: 14px 16px; font-size: 13px; color: #d4b870; line-height: 1.6; margin-bottom: 1.25rem; }
+  .install-banner strong { font-weight: 700; color: var(--gold); }
+  .install-banner a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+  .command-block { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 10px; transition: border-color 0.2s; }
+  .command-block:hover { border-color: var(--border2); }
+  .command-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 0.5px solid var(--border); background: var(--surface2); }
+  .command-label { font-size: 13px; font-weight: 400; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+  .command-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: 0.7; flex-shrink: 0; }
+  .btn-copy { background: none; border: 0.5px solid var(--border2); border-radius: 7px; padding: 5px 11px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 5px; transition: color 0.15s, background 0.15s, border-color 0.15s; letter-spacing: 0.04em; }
+  .btn-copy:hover { color: var(--text); background: var(--surface2); }
+  .btn-copy.ok { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+  .command-body { font-family: 'DM Mono', monospace; font-size: 12.5px; line-height: 1.7; padding: 14px 16px; color: #8fb89a; white-space: pre-wrap; word-break: break-all; }
+  .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 0.5rem; }
+  .install-card { background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .install-card h3 { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700; color: var(--gold); margin-bottom: 8px; }
+  .install-card p { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+  .install-card a { display: inline-block; background: var(--gold-dim); border: 0.5px solid rgba(201,168,76,0.3); border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--gold); text-decoration: none; letter-spacing: 0.06em; text-transform: uppercase; transition: background 0.15s; }
+  .install-card a:hover { background: rgba(201,168,76,0.22); }
+  .install-code { font-family: 'DM Mono', monospace; font-size: 12px; background: var(--bg); border: 0.5px solid var(--border); border-radius: 6px; padding: 6px 10px; color: #8fb89a; display: block; margin-top: 8px; }
+  footer { text-align: center; margin-top: 4rem; padding-top: 2rem; border-top: 0.5px solid var(--border); }
+  footer p { font-size: 12px; color: var(--text-dim); letter-spacing: 0.04em; }
+  footer p span { color: var(--gold); opacity: 0.6; }
+  @media (max-width: 520px) { .col-labels, .clip-row { grid-template-columns: 90px 90px 1fr 32px; } .install-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="crown">✦</div>
+    <h1>Video <span>Clip</span> Tool</h1>
+    <p>Cut YouTube videos by timestamp — free, no credits, no limits</p>
+    <div class="divider-ornament"><span>✦</span></div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">YouTube URL</div>
+    <input type="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=..." />
+  </div>
+
+  <div class="card">
+    <div class="card-title">Your Operating System</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="os-win" onclick="setOS('windows')">🪟 Windows</button>
+      <button class="mode-btn" id="os-mac" onclick="setOS('mac')">🍎 Mac</button>
+      <button class="mode-btn" id="os-lin" onclick="setOS('linux')">🐧 Linux</button>
+    </div>
+    <div id="os-note" style="font-size:12px; color:var(--text-dim); margin-top:-4px;">Downloads a <strong style="color:var(--text-muted)">clips.bat</strong> file — double-click to run all clips automatically.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Timestamps</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-manual" onclick="setMode('manual')">✎ Manual rows</button>
+      <button class="mode-btn" id="btn-paste" onclick="setMode('paste')">⊞ Paste a list</button>
+    </div>
+
+    <div id="manual-mode">
+      <div class="col-labels">
+        <span>Start</span><span>End</span><span>Clip name</span><span></span>
+      </div>
+      <div class="clips-list" id="clips-list"></div>
+      <div class="actions">
+        <button class="btn-ghost" onclick="addClip()">+ Add clip</button>
+        <button class="btn-primary" onclick="generate()">&#9658; Generate Commands</button>
+      </div>
+    </div>
+
+    <div id="paste-mode" style="display:none">
+      <div class="paste-help">Paste your timestamps below — one clip per line. Any of these formats work:</div>
+      <div class="paste-formats">
+        <span class="fmt-pill">1:23 - 4:56</span>
+        <span class="fmt-pill">1:23 - 4:56 Chorus</span>
+        <span class="fmt-pill">1:23 4:56 Chorus</span>
+        <span class="fmt-pill">1:23, 4:56, Chorus</span>
+        <span class="fmt-pill">Chorus 1:23 4:56</span>
+        <span class="fmt-pill">1:23:45 - 2:01:00</span>
+      </div>
+      <textarea id="paste-input" rows="9" placeholder="1:23 - 4:56 Intro
+4:57 - 8:12 Verse 1
+8:13 - 11:45 Chorus
+11:46 - 14:00 Bridge" oninput="parsePaste()"></textarea>
+      <div class="parse-preview" id="parse-preview"></div>
+      <div class="actions">
+        <button class="btn-ghost" onclick="clearPaste()">Clear</button>
+        <button class="btn-primary" onclick="generate()">&#9658; Generate Commands</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="output-section">
+    <div class="card">
+      <div class="card-title">Commands</div>
+      <div class="install-banner">
+        <strong>How to use:</strong> Copy a command and paste it into your terminal (Mac: Terminal / Windows: Command Prompt or PowerShell). Requires <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank">yt-dlp</a> and <a href="https://ffmpeg.org/download.html" target="_blank">ffmpeg</a>.
+      </div>
+      <div id="commands-out"></div>
+      <div class="actions" style="margin-top:1rem">
+        <button class="btn-ghost" id="copy-all-btn" onclick="copyAll()">Copy all commands</button>
+        <button class="btn-primary" onclick="downloadScript()">&#11015; Download Script</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Install the tools (one-time)</div>
+    <div class="install-grid">
+      <div class="install-card">
+        <h3>yt-dlp</h3>
+        <p>Downloads YouTube videos. Free and open source.</p>
+        <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank">Download</a>
+        <code class="install-code">pip install yt-dlp</code>
+      </div>
+      <div class="install-card">
+        <h3>ffmpeg</h3>
+        <p>Cuts the video to your timestamps. Also free.</p>
+        <a href="https://ffmpeg.org/download.html" target="_blank">Download</a>
+        <code class="install-code">brew install ffmpeg</code>
+      </div>
+    </div>
+  </div>
+
+  <footer><p>Video Clip Tool ✦ <span>save this file and open it anytime</span></p></footer>
+</div>
+
+<script>
+let clips = [{start:'',end:'',name:''}];
+let mode = 'manual';
+let os = 'windows';
+
+window.addEventListener('DOMContentLoaded', function() {
+  if (navigator.userAgent.includes('Mac')) setOS('mac');
+  else if (navigator.userAgent.includes('Linux') && !navigator.userAgent.includes('Android')) setOS('linux');
+  else setOS('windows');
+});
+
+function setOS(o) {
+  os = o;
+  const map = { windows: 'os-win', mac: 'os-mac', linux: 'os-lin' };
+  Object.keys(map).forEach(k => {
+    const el = document.getElementById(map[k]);
+    if (el) el.classList.toggle('active', k===o);
+  });
+  const notes = {
+    windows: 'Downloads a <strong style="color:var(--text-muted)">clips.bat</strong> file — double-click to run all clips automatically.',
+    mac:     'Downloads a <strong style="color:var(--text-muted)">clips.sh</strong> shell script — run it in Terminal with <code style="font-family:\'DM Mono\',monospace;font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px">bash clips.sh</code>',
+    linux:   'Downloads a <strong style="color:var(--text-muted)">clips.sh</strong> shell script — run it in Terminal with <code style="font-family:\'DM Mono\',monospace;font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px">bash clips.sh</code>'
+  };
+  const note = document.getElementById('os-note');
+  if (note) note.innerHTML = notes[o];
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('manual-mode').style.display = m==='manual' ? '' : 'none';
+  document.getElementById('paste-mode').style.display = m==='paste' ? '' : 'none';
+  document.getElementById('btn-manual').classList.toggle('active', m==='manual');
+  document.getElementById('btn-paste').classList.toggle('active', m==='paste');
+}
+
+function render() {
+  const list = document.getElementById('clips-list');
+  list.innerHTML = '';
+  clips.forEach((c,i) => {
+    const row = document.createElement('div');
+    row.className = 'clip-row';
+    row.innerHTML =
+      '<input class="time-input" type="text" placeholder="1:23" value="'+c.start+'" oninput="clips['+i+'].start=this.value" />' +
+      '<input class="time-input" type="text" placeholder="4:56" value="'+c.end+'" oninput="clips['+i+'].end=this.value" />' +
+      '<input type="text" placeholder="chorus, bridge…" value="'+c.name+'" oninput="clips['+i+'].name=this.value" />' +
+      '<button class="btn-remove" onclick="removeClip('+i+')" title="Remove">&#x2715;</button>';
+    list.appendChild(row);
+  });
+}
+
+function addClip() { clips.push({start:'',end:'',name:''}); render(); }
+function removeClip(i) {
+  if (clips.length===1) { clips[0]={start:'',end:'',name:''}; } else { clips.splice(i,1); }
+  render();
+}
+
+const TIME_RE = /\d{1,2}:\d{2}(?::\d{2})?/g;
+function parsePastedLine(line) {
+  line = line.trim();
+  if (!line) return null;
+  const times = line.match(TIME_RE);
+  if (!times || times.length < 2) return null;
+  let name = line.replace(times[0],'').replace(times[1],'').replace(/[-,|]/g,' ').replace(/\s+/g,' ').trim();
+  return {start:times[0], end:times[1], name:name};
+}
+
+function parsePaste() {
+  const raw = document.getElementById('paste-input').value;
+  const preview = document.getElementById('parse-preview');
+  if (!raw.trim()) { preview.innerHTML=''; return; }
+  const parsed = raw.split('\n').map(parsePastedLine).filter(Boolean);
+  if (!parsed.length) {
+    preview.innerHTML = '<div class="preview-error">No timestamps found yet — make sure each line has two times like 1:23 - 4:56</div>';
+    return;
+  }
+  let html = '<div class="parse-preview-title">'+parsed.length+' clip'+(parsed.length>1?'s':'')+' detected</div>';
+  parsed.forEach(c => {
+    html += '<span class="preview-chip">'+esc(c.start)+' to '+esc(c.end)+(c.name?' <span class="chip-name">· '+esc(c.name)+'</span>':'')+'</span>';
+  });
+  preview.innerHTML = html;
+}
+
+function clearPaste() {
+  document.getElementById('paste-input').value='';
+  document.getElementById('parse-preview').innerHTML='';
+}
+
+function getClips() {
+  if (mode==='paste') {
+    const raw = document.getElementById('paste-input').value;
+    return raw.split('\n').map(parsePastedLine).filter(Boolean);
+  }
+  return clips.filter(c=>c.start&&c.end);
+}
+
+function toSec(t) {
+  t=t.trim(); const p=t.split(':').map(Number);
+  if(p.length===3) return p[0]*3600+p[1]*60+p[2];
+  if(p.length===2) return p[0]*60+p[1];
+  return p[0]||0;
+}
+
+function sanitize(s) { return (s||'clip').replace(/[^a-zA-Z0-9_\-]/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,''); }
+
+function buildCmd(c, i, url) {
+  const s=toSec(c.start), e=toSec(c.end), dur=e-s;
+  const name=sanitize(c.name||'clip_'+(i+1));
+  const tmp=name+'_full';
+  if (os==='windows') {
+    return 'yt-dlp --format "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]" -o "'+tmp+'.mp4" "'+url+'" && ffmpeg -ss '+s+' -i "'+tmp+'.mp4" -t '+dur+' -c:v libx264 -c:a aac -avoid_negative_ts make_zero "'+name+'.mp4" && del "'+tmp+'.mp4"';
+  } else {
+    return 'yt-dlp --format "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]" \\\n  -o "'+tmp+'.mp4" "'+url+'" \\\n  && ffmpeg -ss '+s+' -i "'+tmp+'.mp4" -t '+dur+' \\\n  -c:v libx264 -c:a aac -avoid_negative_ts make_zero \\\n  "'+name+'.mp4" \\\n  && rm "'+tmp+'.mp4"';
+  }
+}
+
+function generate() {
+  const url = document.getElementById('yt-url').value.trim();
+  const out = document.getElementById('commands-out');
+  const sec = document.getElementById('output-section');
+  if (!url) { alert('Please paste a YouTube URL first.'); return; }
+  const valid = getClips();
+  if (!valid.length) { alert(mode==='paste' ? 'No valid timestamps found. Check the format.' : 'Add at least one clip with start and end time.'); return; }
+  out.innerHTML=''; sec.style.display='block';
+  valid.forEach((c,i) => {
+    const cmd = buildCmd(c, i, url);
+    const block=document.createElement('div');
+    block.className='command-block';
+    block.innerHTML=
+      '<div class="command-top"><div class="command-label"><div class="dot"></div>'+esc(c.name||'Clip '+(i+1))+' &nbsp;&middot;&nbsp; '+c.start+' to '+c.end+'</div>'+
+      '<button class="btn-copy" onclick="copyOne(this,\'cmd'+i+'\')">copy</button></div>'+
+      '<pre class="command-body" id="cmd'+i+'">'+esc(cmd)+'</pre>';
+    out.appendChild(block);
+  });
+  sec.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function copyOne(btn,id) {
+  navigator.clipboard.writeText(document.getElementById(id).innerText).then(()=>{
+    btn.textContent='copied!'; btn.classList.add('ok');
+    setTimeout(()=>{ btn.textContent='copy'; btn.classList.remove('ok'); },2000);
+  });
+}
+
+function copyAll() {
+  const all=Array.from(document.querySelectorAll('.command-body')).map(b=>b.innerText).join('\n\n');
+  navigator.clipboard.writeText(all).then(()=>{
+    const btn=document.getElementById('copy-all-btn');
+    btn.textContent='Copied all!';
+    setTimeout(()=>{ btn.textContent='Copy all commands'; },2000);
+  });
+}
+
+function downloadScript() {
+  const url = document.getElementById('yt-url').value.trim();
+  const valid = getClips();
+  if (!url) { alert('Please paste a YouTube URL first.'); return; }
+  if (!valid.length) { alert('No clips found — add timestamps and hit Generate Commands first.'); return; }
+  const blocks = document.querySelectorAll('.command-body');
+  if (!blocks.length) { alert('Hit Generate Commands first, then download the script.'); return; }
+
+  let content, filename, mime;
+
+  if (os === 'windows') {
+    content = '@echo off\r\necho Video Clip Tool - running '+valid.length+' clip'+(valid.length>1?'s':'')+'...\r\necho.\r\n';
+    valid.forEach((c,i) => {
+      const s=toSec(c.start), e=toSec(c.end), dur=e-s;
+      const name=sanitize(c.name||'clip_'+(i+1));
+      const tmp=name+'_full';
+      const label=c.name||('Clip '+(i+1));
+      content += 'echo ['+(i+1)+'/'+valid.length+'] '+label+' ('+c.start+' to '+c.end+')\r\n';
+      content += 'yt-dlp --format "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]" -o "'+tmp+'.mp4" "'+url+'"\r\n';
+      content += 'ffmpeg -ss '+s+' -i "'+tmp+'.mp4" -t '+dur+' -c:v libx264 -c:a aac -avoid_negative_ts make_zero "'+name+'.mp4"\r\n';
+      content += 'del "'+tmp+'.mp4"\r\n';
+      content += 'echo.\r\n';
+    });
+    content += 'echo All done! Clips saved in this folder.\r\npause\r\n';
+    filename = 'clips.bat'; mime = 'text/plain';
+  } else {
+    content = '#!/bin/bash\necho "Video Clip Tool - running '+valid.length+' clip'+(valid.length>1?'s':'')+'..."\n\n';
+    valid.forEach((c,i) => {
+      const s=toSec(c.start), e=toSec(c.end), dur=e-s;
+      const name=sanitize(c.name||'clip_'+(i+1));
+      const tmp=name+'_full';
+      const label=c.name||('Clip '+(i+1));
+      content += 'echo "['+(i+1)+'/'+valid.length+'] '+label+' ('+c.start+' to '+c.end+')"\n';
+      content += 'yt-dlp --format "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]" \\\n  -o "'+tmp+'.mp4" "'+url+'"\n';
+      content += 'ffmpeg -ss '+s+' -i "'+tmp+'.mp4" -t '+dur+' \\\n  -c:v libx264 -c:a aac -avoid_negative_ts make_zero \\\n  "'+name+'.mp4"\n';
+      content += 'rm "'+tmp+'.mp4"\n\n';
+    });
+    content += 'echo "All done! Clips saved in this folder."\n';
+    filename = 'clips.sh'; mime = 'text/x-shellscript';
+  }
+
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+render();
+</script>
+</body>
+</html>
